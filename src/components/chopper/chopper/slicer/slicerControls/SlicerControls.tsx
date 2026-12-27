@@ -8,7 +8,8 @@ interface SlicerControlsProps {
   currentSection: Range | undefined,
   isRemoveButtonEnabled: boolean,
   handleClickAdd: () => void,
-  handleClickRemove: () => void
+  handleClickRemove: () => void,
+  handleDeleteAll: () => void,
   isFinishButtonEnabled: boolean,
   handleClickFinish: () => void
 }
@@ -31,6 +32,7 @@ function SlicerControls(props: SlicerControlsProps): JSX.Element | null {
           <AudioPlayer audio={props.audioFile} range={props.currentSection} autoplay={false} hotkey={true} />
           <button disabled={props.currentSection == null || props.isRemoveButtonEnabled} onClick={props.handleClickAdd}>Add (A)</button>
           <button disabled={!props.isRemoveButtonEnabled} onClick={props.handleClickRemove}>Remove (R)</button>
+          <button disabled={!props.isFinishButtonEnabled} onClick={props.handleDeleteAll}>Delete All</button>
         </div>
         <div>
           <button disabled={!props.isFinishButtonEnabled} onClick={props.handleClickFinish}>Finish (F)</button>

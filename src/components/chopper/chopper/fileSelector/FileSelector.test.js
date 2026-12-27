@@ -17,11 +17,11 @@ describe('FileSelector', () => {
     expect(button).toBeDisabled();
   });
 
-  it('calls props.updateOriginalFile once on mount', () => {
+  it('keeps the previous selection on mount', () => {
     const props = getPropsWithoutAudioFile();
     renderFileSelector(props);
 
-    expect(props.updateOriginalFile).toHaveBeenCalledTimes(1);
+    expect(props.updateOriginalFile).not.toHaveBeenCalled();
   });
 
   it('calls props.updateOriginalFile when audio file input changes', () => {
@@ -29,9 +29,9 @@ describe('FileSelector', () => {
     renderFileSelector(props);
     const input = getAudioFileInput();
 
-    expect(props.updateOriginalFile).toHaveBeenCalledTimes(1);
+    expect(props.updateOriginalFile).not.toHaveBeenCalled();
     fireEvent.change(input, new File(['contents'], 'file.wav', { type: 'audio/wav' }));
-    expect(props.updateOriginalFile).toHaveBeenCalledTimes(2);
+    expect(props.updateOriginalFile).toHaveBeenCalledTimes(1);
   });
 
   it('calls props.updateOriginalFile when upload text input changes', () => {
@@ -39,9 +39,9 @@ describe('FileSelector', () => {
     renderFileSelector(props);
     const input = getTextFileInput();
 
-    expect(props.updateOriginalFile).toHaveBeenCalledTimes(1);
+    expect(props.updateOriginalFile).not.toHaveBeenCalled();
     fireEvent.change(input, new File(['contents'], 'file.wav', { type: 'audio/wav' }));
-    expect(props.updateOriginalFile).toHaveBeenCalledTimes(2);
+    expect(props.updateOriginalFile).toHaveBeenCalledTimes(1);
   });
 
   it('calls props.handleContinue when continue button is clicked', () => {

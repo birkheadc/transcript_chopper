@@ -18,10 +18,6 @@ interface FileSelectorProps {
 */
 function FileSelector(props: FileSelectorProps): JSX.Element | null {
 
-  React.useEffect(function resetOnMount() {
-    props.updateOriginalFile(null);
-  }, []);
-
   const handleUpdateTranscript = (event: React.FormEvent<HTMLTextAreaElement>) => {
     const newFile: AudioWithTranscript = {...props.originalFile};
     newFile.transcript = event.currentTarget.value;
@@ -50,6 +46,7 @@ function FileSelector(props: FileSelectorProps): JSX.Element | null {
       <p>If you have a full transcript of the audio, you can upload or paste it below to speed up editing later.</p>
       <div className='inline-label-input-wrapper file-selector-audio-wrapper'>
         <label htmlFor='audioFile'>Audio File</label>
+        {props.originalFile.audioFile && <span>Selected: {props.originalFile.audioFile.name}</span>}
         <input accept='audio/wav, audio/mp3' id='audioFile' onChange={handleUpdateAudioFile} type='file'></input>
       </div>
       <div className='inline-label-input-wrapper file-selector-audio-wrapper'>
