@@ -20,23 +20,46 @@ interface ChopperProps {
 */
 function Chopper(props: ChopperProps): JSX.Element | null {
 
+  const sliceRequest = React.useRef(0);
   const [currentStep, setCurrentStep] = React.useState<number>(0);
   const [originalFile, setOriginalFile] = React.useState<AudioWithTranscript>({ audioFile: undefined, transcript: '' });
-  const [sections, setSections] = React.useState<{audio: Blob, range: Range}[]>([]);
+  const [ranges, setRanges] = React.useState<Range[]>([]);
   const [pairs, setPairs] = React.useState<StubAudioPair[]>([]);
 
   const handleUpdateOriginalFile = (file: AudioWithTranscript | null) => {
+    if (file?.audioFile !== originalFile.audioFile) setRanges([]);
+    if (file?.audioFile !== originalFile.audioFile || file?.transcript !== originalFile.transcript) setPairs([]);
     if (file == null) setOriginalFile({ audioFile: undefined, transcript: ''})
     else setOriginalFile(file);
   }
 
+  const handleRangesChange = (updated: Range[]) => {
+    setRanges(updated);
+    if (!updated.length) setPairs([]);
+  }
+
   const handleUpdateSections = async (sections: Range[]) => {
     if (originalFile.audioFile == null) return;
-    sections.sort((a, b) => a.from - b.from);
-    const slices: {audio: Blob, range: Range}[] | null = await chopAudio(originalFile.audioFile, sections);
-    if (slices == null) return;
-    setSections(slices);
+    const request = ++sliceRequest.current;
+    const sorted = [...sections].sort((a, b) => a.from - b.from);
+    const slices: {audio: Blob, range: Range}[] | null = await chopAudio(originalFile.audioFile, sorted);
+    if (request !== sliceRequest.current || slices == null) return;
+    // chopAudio keeps the range objects, so moving a slice does not move its text to another slice.
+    const saved = new Map(pairs.map(pair => [pair.range, pair.stub]));
+    setRanges(sorted);
+    setPairs(slices.map(slice => ({
+      ...slice,
+      stub: saved.get(slice.range) ?? originalFile.transcript
+    })));
     goToStep(2);
+  }
+
+  const handlePairsChange = (updated: StubAudioPair[]) => {
+    if (updated.length < pairs.length) {
+      const remaining = new Set(updated.map(pair => pair.range));
+      setRanges(ranges.filter(range => remaining.has(range)));
+    }
+    setPairs(updated);
   }
 
   const handleSetPairs = (pairs: StubAudioPair[]) => {
@@ -50,14 +73,12 @@ function Chopper(props: ChopperProps): JSX.Element | null {
   }
 
   const startOver = () => {
-    setOriginalFile({
-      audioFile: undefined,
-      transcript: ''
-    });
+    handleUpdateOriginalFile(null);
     goToStep(0);
   }
 
   const goToStep = (step: number) => {
+    sliceRequest.current++;
     setCurrentStep(step);
   }
 
@@ -67,10 +88,10 @@ function Chopper(props: ChopperProps): JSX.Element | null {
         return <FileSelector handleContinue={() => goToStep(1)} updateOriginalFile={handleUpdateOriginalFile} originalFile={originalFile} />
     
       case 1:
-        return <Slicer handleUpdateSections={handleUpdateSections} originalFile={originalFile} />
+        return <Slicer initialSections={ranges} onSectionsChange={handleRangesChange} handleUpdateSections={handleUpdateSections} originalFile={originalFile} />
 
       case 2:
-        return <Joiner handleSetPairs={handleSetPairs} originalFile={originalFile} sections={sections} />
+        return <Joiner handleSetPairs={handleSetPairs} originalFile={originalFile} pairs={pairs} onPairsChange={handlePairsChange} />
 
       case 3:
         return <Finalizer handleSelectFlashcardFormat={() => goToStep(4)} pairs={pairs} />

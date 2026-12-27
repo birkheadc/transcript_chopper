@@ -19,6 +19,8 @@ const CANVAS_DETAILS: SlicerCanvasDetails = {
 }
 
 interface SlicerProps {
+  initialSections?: Range[],
+  onSectionsChange?: (sections: Range[]) => void,
   originalFile: AudioWithTranscript,
   handleUpdateSections: (sections: Range[]) => void,
 }
@@ -33,7 +35,11 @@ function Slicer(props: SlicerProps): JSX.Element | null {
 
   const [volumeArray, setVolumeArray] = React.useState<VolumeArray | undefined>(undefined);
   const [isWorking, setWorking] = React.useState<boolean>(false);
-  const [sections, setSections] = React.useState<Range[]>([]);
+  const [sections, setSections] = React.useState<Range[]>(props.initialSections ?? []);
+
+  React.useEffect(() => {
+    props.onSectionsChange?.(sections);
+  }, [sections]);
   const [currentSection, setCurrentSection] = React.useState<Range | undefined>(undefined);
   const [isRemoveButtonEnabled, setRemoveButtonEnabled] = React.useState<boolean>(false);
 
@@ -121,6 +127,11 @@ function Slicer(props: SlicerProps): JSX.Element | null {
       isRemoveButtonEnabled={isRemoveButtonEnabled}
       handleClickAdd={addCurrentSelection}
       handleClickRemove={removeCurrentSelection}
+      handleDeleteAll={() => {
+        if (!window.confirm('Delete all slices and their edited text?')) return;
+        setSections([]);
+        handleUpdateCurrentSection(undefined);
+      }}
       isFinishButtonEnabled={sections.length > 0}
       handleClickFinish={finishSelecting}
     />

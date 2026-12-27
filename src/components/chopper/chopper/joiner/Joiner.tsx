@@ -4,37 +4,25 @@ import AudioWithTranscript from '../../../../types/interfaces/audioWithTranscrip
 import StubAudioPair from '../../../../types/interfaces/stubRangePair/stubAudioPair';
 import JoinerControls from './joinerControls/JoinerControls';
 import JoinerTextEditor from './joinerTextEditor/JoinerTextEditor';
-import Range from '../../../../types/interfaces/range/range';
 
 interface JoinerProps {
   originalFile: AudioWithTranscript,
-  sections: {audio: Blob, range: Range}[],
+  pairs: StubAudioPair[],
+  onPairsChange: (pairs: StubAudioPair[]) => void,
   handleSetPairs: (pairs: StubAudioPair[]) => void,
 }
 
 /**
 * The combiner that the user interacts with to join transcript stubs to their respective audio snippets.
 * @param {AudioWithTranscript} props.originalFile The original audio file and transcript.
-* @param {Blob[]} props.sections The sections of the audio to split.
+* @param {StubAudioPair[]} props.pairs The slices and their current text.
 * @param {(pairs: StubAudioPair[]) => void} props.handleSetPairs The function to call to set pairs when finished.
 * @returns {JSX.Element | null}
 */
 function Joiner(props: JoinerProps): JSX.Element | null {
 
   const [currentSection, setCurrentSection] = React.useState<number>(0);
-  const [pairs, setPairs] = React.useState<StubAudioPair[]>([]);
-
-  React.useEffect(function initializeStubs() {
-    const newPairs: StubAudioPair[] = [];
-      for (let i = 0; i < props.sections.length; i++) {
-        newPairs.push({
-          stub: props.originalFile.transcript,
-          audio: props.sections[i].audio,
-          range: props.sections[i].range
-        });
-      }
-      setPairs(newPairs);
-  }, [props.originalFile, props.sections]);
+  const { pairs, onPairsChange: setPairs } = props;
 
   const handleBack = () => {
     if (currentSection <= 0) return;
@@ -46,8 +34,9 @@ function Joiner(props: JoinerProps): JSX.Element | null {
       finish();
       return;
     }
-    const newStubs = trimNextStubToRemoveUpToCurrentStubText(pairs, currentSection);
-    setPairs(newStubs);
+    if (pairs[currentSection + 1].stub === props.originalFile.transcript) {
+      setPairs(trimNextStubToRemoveUpToCurrentStubText(pairs, currentSection));
+    }
     setCurrentSection(c => c + 1);
   }
 
@@ -65,13 +54,13 @@ function Joiner(props: JoinerProps): JSX.Element | null {
     const selection = textarea.value.substring(start, end);
 
     const newPairs = [...pairs];    
-    newPairs[currentSection].stub = selection.toString();
+    newPairs[currentSection] = { ...pairs[currentSection], stub: selection.toString() };
     setPairs(newPairs);
   }
 
   const handleReset = () => {
     const newPairs = [...pairs];    
-    newPairs[currentSection].stub = props.originalFile.transcript;
+    newPairs[currentSection] = { ...pairs[currentSection], stub: props.originalFile.transcript };
     setPairs(newPairs);
   }
 
@@ -90,7 +79,7 @@ function Joiner(props: JoinerProps): JSX.Element | null {
 
   const handleUpdateStub = (event: React.FormEvent<HTMLTextAreaElement>) => {
     const newStubs = [...pairs];
-    newStubs[currentSection].stub = event.currentTarget.value;
+    newStubs[currentSection] = { ...pairs[currentSection], stub: event.currentTarget.value };
     setPairs(newStubs);
   }
 
@@ -122,6 +111,7 @@ export default Joiner;
 
 function trimNextStubToRemoveUpToCurrentStubText(pairs: StubAudioPair[], currentSection: number): StubAudioPair[] {
   const newStubs = [...pairs];
+  newStubs[currentSection + 1] = { ...pairs[currentSection + 1] };
   newStubs[currentSection + 1].stub = trimTextToRemoveAllBeforeOrAfterSelection(
     newStubs[currentSection + 1].stub,
     pairs[currentSection].stub,
